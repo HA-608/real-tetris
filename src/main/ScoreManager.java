@@ -1,26 +1,35 @@
 package main;
 
 import java.io.*;
-import java.net.*;
 import java.util.*;
 
 /**
  * The Score Manager class.
  * <p>
  * Purdue University -- CS18000 -- Fall 2025 -- Honors Project
- * Java class ScoreManager.java uses file io to record all the maximum scores of each user to be displayed in the leaderboard.
+ * Uses file I/O to persist player high scores safely for the leaderboard.
  *
  * @author Harsh Anand Purdue CS
  * @version December 5, 2025
  */
-
-
 public class ScoreManager {
     private static final String SCORES_FILE = "scores.txt";
 
+    private static String sanitize(String value) {
+        if (value == null) return "";
+        return value.replace(",", " ").replace("\n", " ").replace("\r", " ").trim();
+    }
+
     public static void saveUserToFile(User user) {
+        User clean = new User(
+                sanitize(user.getFirstName()),
+                sanitize(user.getLastName()),
+                sanitize(user.getUsername())
+        );
+        clean.setHighScore(user.getHighScore());
+
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(SCORES_FILE, true))) {
-            writer.write(user.toString());
+            writer.write(clean.toString());
             writer.newLine();
         } catch (IOException e) {
             e.printStackTrace();
@@ -28,15 +37,22 @@ public class ScoreManager {
     }
 
     public static void updateHighScore(String username, int newScore) {
+        String cleanName = sanitize(username);
         List<String> lines = new ArrayList<>();
         boolean updated = false;
+        File file = new File(SCORES_FILE);
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(SCORES_FILE))) {
+        if (!file.exists()) {
+            return;
+        }
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
                 String[] parts = line.split(",");
-                if (parts.length >= 4 && parts[0].equals(username)) {
-                    int currentScore = Integer.parseInt(parts[3]);
+                if (parts.length >= 4 && parts[0].equalsIgnoreCase(cleanName)) {
+                    int currentScore = parseScoreSafe(parts[3]);
                     if (newScore > currentScore) {
                         parts[3] = String.valueOf(newScore);
                         line = String.join(",", parts);
@@ -47,10 +63,11 @@ public class ScoreManager {
             }
         } catch (IOException e) {
             e.printStackTrace();
+            return;
         }
 
         if (updated) {
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(SCORES_FILE))) {
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
                 for (String line : lines) {
                     writer.write(line);
                     writer.newLine();
@@ -58,6 +75,14 @@ public class ScoreManager {
             } catch (IOException e) {
                 e.printStackTrace();
             }
+        }
+    }
+
+    private static int parseScoreSafe(String raw) {
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            return 0;
         }
     }
 
@@ -69,13 +94,14 @@ public class ScoreManager {
             return users;
         }
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(SCORES_FILE))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
                 String[] parts = line.split(",");
                 if (parts.length >= 4) {
-                    User user = new User(parts[1], parts[2], parts[0]);
-                    user.setHighScore(Integer.parseInt(parts[3]));
+                    User user = new User(parts[1].trim(), parts[2].trim(), parts[0].trim());
+                    user.setHighScore(parseScoreSafe(parts[3]));
                     users.add(user);
                 }
             }
@@ -93,19 +119,13 @@ public class ScoreManager {
     }
 
     public static boolean checkUsername(String username) {
-        List<User> users = loadAllUsers();
-        for (User user : users) {
-            if (user.getUsername().equals(username)) {
-                return true;
-            }
-        }
-        return false;
+        return getNewUser(username) != null;
     }
 
     public static User getNewUser(String username) {
-        List<User> users = loadAllUsers();
-        for (User user : users) {
-            if (user.getUsername().equals(username)) {
+        String cleanName = sanitize(username);
+        for (User user : loadAllUsers()) {
+            if (user.getUsername().equalsIgnoreCase(cleanName)) {
                 return user;
             }
         }

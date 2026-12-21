@@ -15,7 +15,7 @@ import java.awt.*;
 
 public class Mino_L1 extends Mino {
     public Mino_L1() {
-        create(Color.green);
+        create(new Color(255, 145, 0)); // Guideline Orange
     }
 
     public void setXY(int x, int y) {

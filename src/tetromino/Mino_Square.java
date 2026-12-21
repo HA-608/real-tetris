@@ -15,7 +15,7 @@ import java.awt.*;
 
 public class Mino_Square extends Mino {
     public Mino_Square() {
-        create(Color.orange);
+        create(new Color(255, 214, 0)); // Guideline Yellow
     }
 
     public void setXY(int x, int y) {

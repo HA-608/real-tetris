@@ -1,6 +1,5 @@
 package main;
 
-
 import javax.swing.*;
 import java.awt.*;
 
@@ -8,23 +7,23 @@ import java.awt.*;
  * The Main Game Panel.
  * <p>
  * Purdue University -- CS18000 -- Fall 2025 -- Honors Project
- * Java class GamePanel.java displays the panel in which the user plays tetris.
+ * Java class GamePanel.java displays the panel in which the user plays Tetris.
  *
  * @author Harsh Anand Purdue CS
  * @version December 5, 2025
  */
-
-
 public class GamePanel extends JPanel implements Runnable {
     public static final int WIDTH = 1280;
     public static final int HEIGHT = 720;
-    final int FPS = 60;
-    Thread gameThread;
-    PlayManager playManager;
-    User currentUser;
-    boolean scoreUpdated = false;
-    boolean gameOverShown = false;
-    JFrame jFrame;
+    private static final int FPS = 60;
+
+    private volatile Thread gameThread;
+    private final PlayManager playManager;
+    private final User currentUser;
+    private boolean scoreUpdated = false;
+    private boolean gameOverShown = false;
+    private Timer gameOverTimer;
+    private JFrame jFrame;
 
     public GamePanel(User user) {
         this(user, null);
@@ -34,12 +33,16 @@ public class GamePanel extends JPanel implements Runnable {
         this.currentUser = user;
         this.jFrame = frame;
         this.setPreferredSize(new Dimension(WIDTH, HEIGHT));
-        this.setBackground(Color.BLACK);
+        this.setBackground(new Color(11, 14, 24));
         this.setLayout(null);
         this.addKeyListener(new KeyHandler());
         this.setFocusable(true);
+        this.setDoubleBuffered(true);
 
         playManager = new PlayManager();
+        if (currentUser != null) {
+            playManager.setHighScore(currentUser.getHighScore());
+        }
     }
 
     public void setjFrame(JFrame frame) {
@@ -47,53 +50,71 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     public void resetGame() {
+        stopGameOverTimer();
         scoreUpdated = false;
         gameOverShown = false;
         playManager.resetGame();
+        if (currentUser != null) {
+            playManager.setHighScore(currentUser.getHighScore());
+        }
+    }
+
+    private void stopGameOverTimer() {
+        if (gameOverTimer != null) {
+            gameOverTimer.stop();
+            gameOverTimer = null;
+        }
     }
 
     public void launchGame() {
-        gameThread = new Thread(this);
+        stopGameOverTimer();
+        KeyHandler.reset();
+        gameThread = new Thread(this, "TetrisGameLoop");
         gameThread.start();
     }
 
     @Override
     public void run() {
-        double drawInterval = 1000000000 / FPS;
+        final double drawInterval = 1_000_000_000.0 / FPS;
         double delta = 0;
-        double lastTime = System.nanoTime();
-        long currentTime;
+        long lastTime = System.nanoTime();
 
-        while (gameThread != null) {
-            currentTime = System.nanoTime();
-
+        while (gameThread == Thread.currentThread()) {
+            long currentTime = System.nanoTime();
             delta += (currentTime - lastTime) / drawInterval;
             lastTime = currentTime;
 
             if (delta >= 1) {
                 update();
                 repaint();
-                delta--;
+                delta = Math.min(delta - 1, 2); // avoid spiral of death after window drag
+            } else {
+                try {
+                    Thread.sleep(2);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
         }
     }
 
     public void update() {
-        if (KeyHandler.pausePressed == false && !playManager.isGameOver()) {
+        if (!KeyHandler.pausePressed && !playManager.isGameOver()) {
             playManager.update();
         }
 
         if (playManager.isGameOver() && !scoreUpdated) {
+            scoreUpdated = true;
             int finalScore = playManager.getScore();
-            if (finalScore > currentUser.getHighScore()) {
+            if (currentUser != null && finalScore > currentUser.getHighScore()) {
                 currentUser.setHighScore(finalScore);
                 ScoreManager.updateHighScore(currentUser.getUsername(), finalScore);
             }
-            scoreUpdated = true;
 
-            Timer timer = new Timer(2000, e -> showGameOverScreen());
-            timer.setRepeats(false);
-            timer.start();
+            gameOverTimer = new Timer(1600, e -> showGameOverScreen());
+            gameOverTimer.setRepeats(false);
+            gameOverTimer.start();
         }
     }
 
@@ -117,12 +138,8 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     @Override
-    public void paintComponent(Graphics g) {
+    protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Graphics2D g1 = (Graphics2D) g;
-        playManager.draw(g1);
-
+        playManager.draw((Graphics2D) g);
     }
-
-
 }

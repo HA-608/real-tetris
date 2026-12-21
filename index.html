@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tetris — Play Now</title>
+  <meta name="description" content="Modern Guideline Tetris with SRS rotation, wall kicks, hold piece, ghost piece, T-spins, combos, sound effects, and persistent leaderboard." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b0e18'/><rect x='4' y='14' width='8' height='8' rx='1' fill='%23c048ff'/><rect x='12' y='14' width='8' height='8' rx='1' fill='%23c048ff'/><rect x='20' y='14' width='8' height='8' rx='1' fill='%23c048ff'/><rect x='12' y='6' width='8' height='8' rx='1' fill='%23c048ff'/></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <h1>TETRIS</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnLeaderboardTop" class="icon-btn" title="Leaderboard (L)" aria-label="Leaderboard">
+          <span>🏆</span><span class="btn-label">Leaderboard</span>
+        </button>
+        <button id="btnMusic" class="icon-btn" title="Toggle Music" aria-label="Toggle Music">
+          <span id="musicIcon">♪</span><span class="btn-label">Music: Off</span>
+        </button>
+        <button id="btnSfx" class="icon-btn active" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <span id="sfxIcon">🔊</span><span class="btn-label">SFX: On</span>
+        </button>
+        <button id="btnPauseTop" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause" hidden>
+          <span id="pauseIcon">⏸</span><span class="btn-label">Pause</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- Left column: Hold + Stats -->
+      <aside class="side-col left-col">
+        <div class="card preview-card">
+          <div class="card-title">HOLD <kbd>C</kbd></div>
+          <canvas id="holdCanvas" width="144" height="104"></canvas>
+        </div>
+
+        <div class="card stats-card">
+          <div class="stat">
+            <span class="stat-label">SCORE</span>
+            <span id="statScore" class="stat-value accent-gold">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">BEST</span>
+            <span id="statBest" class="stat-value accent-green">0</span>
+          </div>
+          <div class="stat-row">
+            <div class="stat compact">
+              <span class="stat-label">LEVEL</span>
+              <span id="statLevel" class="stat-value accent-purple">1</span>
+            </div>
+            <div class="stat compact">
+              <span class="stat-label">LINES</span>
+              <span id="statLines" class="stat-value accent-cyan">0</span>
+            </div>
+          </div>
+          <div class="level-bar-wrap" title="Progress to next level">
+            <div id="levelProgress" class="level-bar"></div>
+          </div>
+          <div class="player-chip">
+            <span class="player-dot"></span>
+            <span id="playerNameDisplay">Guest</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Main playfield -->
+      <section class="board-wrap">
+        <div id="boardFrame" class="board-frame">
+          <canvas id="boardCanvas" width="300" height="600"></canvas>
+          <div id="actionToast" class="action-toast" aria-live="polite"></div>
+
+          <!-- Start / Login Overlay -->
+          <div id="startOverlay" class="overlay">
+            <div class="overlay-box">
+              <div class="title-blocks" aria-hidden="true">
+                <span class="tb tb-c"></span><span class="tb tb-y"></span><span class="tb tb-p"></span>
+                <span class="tb tb-g"></span><span class="tb tb-r"></span><span class="tb tb-b"></span><span class="tb tb-o"></span>
+              </div>
+              <h2 class="overlay-title">TETRIS</h2>
+              <p class="overlay-sub">SRS &bull; Wall Kicks &bull; Hold &bull; Ghost &bull; T-Spins</p>
+              <form id="startForm" class="start-form" autocomplete="off">
+                <label class="field-label" for="playerInput">Player Name</label>
+                <input id="playerInput" class="text-input" type="text" maxlength="20" placeholder="Enter your name" />
+                <div class="start-level-row">
+                  <label class="field-label" for="startLevel">Start Level</label>
+                  <select id="startLevel" class="select-input">
+                    <option value="1" selected>1 — Classic</option>
+                    <option value="3">3 — Warm</option>
+                    <option value="5">5 — Fast</option>
+                    <option value="8">8 — Expert</option>
+                    <option value="10">10 — Master</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">PLAY</button>
+              </form>
+              <button id="btnLeaderboardStart" class="btn btn-ghost">VIEW LEADERBOARD</button>
+            </div>
+          </div>
+
+          <!-- Pause Overlay -->
+          <div id="pauseOverlay" class="overlay hidden">
+            <div class="overlay-box compact-box">
+              <h2 class="overlay-title gold">PAUSED</h2>
+              <p class="overlay-sub">Press <kbd>P</kbd> or <kbd>ESC</kbd> to continue</p>
+              <div class="overlay-buttons">
+                <button id="btnResume" class="btn btn-primary">RESUME</button>
+                <button id="btnRestartPause" class="btn btn-secondary">RESTART</button>
+                <button id="btnMenuPause" class="btn btn-ghost">MAIN MENU</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Game Over Overlay -->
+          <div id="gameOverOverlay" class="overlay hidden">
+            <div class="overlay-box">
+              <h2 class="overlay-title red">GAME OVER</h2>
+              <div id="newBestBadge" class="new-best-badge hidden">★ NEW HIGH SCORE ★</div>
+              <div class="summary-grid">
+                <div class="summary-item">
+                  <span>SCORE</span>
+                  <strong id="finalScore" class="accent-gold">0</strong>
+                </div>
+                <div class="summary-item">
+                  <span>BEST</span>
+                  <strong id="finalBest" class="accent-green">0</strong>
+                </div>
+                <div class="summary-item">
+                  <span>LINES</span>
+                  <strong id="finalLines" class="accent-cyan">0</strong>
+                </div>
+                <div class="summary-item">
+                  <span>LEVEL</span>
+                  <strong id="finalLevel" class="accent-purple">1</strong>
+                </div>
+              </div>
+              <div class="overlay-buttons">
+                <button id="btnPlayAgain" class="btn btn-primary btn-lg">PLAY AGAIN</button>
+                <button id="btnLeaderboardOver" class="btn btn-secondary">LEADERBOARD</button>
+                <button id="btnMenuOver" class="btn btn-ghost">MAIN MENU</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right column: Next Queue + Controls -->
+      <aside class="side-col right-col">
+        <div class="card preview-card next-card">
+          <div class="card-title">NEXT</div>
+          <canvas id="nextCanvas" width="144" height="270"></canvas>
+        </div>
+
+        <div class="card controls-card">
+          <div class="card-title">CONTROLS</div>
+          <ul class="controls-list">
+            <li><span>Move</span><span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd></span></li>
+            <li><span>Rotate CW</span><span><kbd>↑</kbd> / <kbd>W</kbd> / <kbd>X</kbd></span></li>
+            <li><span>Rotate CCW</span><span><kbd>Z</kbd></span></li>
+            <li><span>Soft Drop</span><span><kbd>↓</kbd> / <kbd>S</kbd></span></li>
+            <li><span>Hard Drop</span><span><kbd>SPACE</kbd></span></li>
+            <li><span>Hold</span><span><kbd>C</kbd> / <kbd>SHIFT</kbd></span></li>
+            <li><span>Pause</span><span><kbd>P</kbd> / <kbd>ESC</kbd></span></li>
+            <li><span>Restart</span><span><kbd>R</kbd></span></li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Touch controls (shown automatically on narrow/touch screens) -->
+    <div id="touchControls" class="touch-controls" aria-label="Touch Controls">
+      <div class="touch-row">
+        <button class="touch-btn" data-action="hold" aria-label="Hold">HOLD</button>
+        <button class="touch-btn" data-action="ccw" aria-label="Rotate Left">↺</button>
+        <button class="touch-btn" data-action="cw" aria-label="Rotate Right">↻</button>
+        <button class="touch-btn touch-accent" data-action="hard" aria-label="Hard Drop">⤓</button>
+      </div>
+      <div class="touch-row">
+        <button class="touch-btn touch-lg" data-action="left" aria-label="Move Left">◀</button>
+        <button class="touch-btn touch-lg" data-action="down" aria-label="Soft Drop">▼</button>
+        <button class="touch-btn touch-lg" data-action="right" aria-label="Move Right">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="leaderboardModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="lbTitle">🏆 LEADERBOARD</h2>
+        <button id="btnCloseLeaderboard" class="close-btn" aria-label="Close">×</button>
+      </div>
+      <div class="lb-table-wrap">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th>Lines</th>
+              <th>Lvl</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-foot">
+        <button id="btnClearLeaderboard" class="btn btn-danger-ghost">Clear Scores</button>
+        <button id="btnDoneLeaderboard" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

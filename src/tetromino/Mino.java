@@ -1,61 +1,68 @@
 package tetromino;
 
-import main.KeyHandler;
 import main.PlayManager;
 
 import java.awt.*;
+import java.util.List;
 
 /**
  * A Mino class.
  * <p>
  * Purdue University -- CS18000 -- Fall 2025 -- Honors Project
- * Java class Mino.java uses 4 bocks to define and build a mino.
+ * Java class Mino.java uses 4 blocks to define and build a mino,
+ * with accurate rotation collision checking, wall kicks, ghost projection,
+ * and lock delay.
  *
  * @author Harsh Anand Purdue CS
  * @version December 5, 2025
  */
-
-
 public class Mino {
-    public Block block[] = new Block[4];
-    public Block b[] = new Block[4];
-    int autoDropCounter = 0; // the number of times mino drops
-    public int direction = 1; // There are 4 directions (1/2/3/4)
-    boolean leftCollision, rightCollision, downCollision;
+    public Block[] block = new Block[4];
+    public Block[] b = new Block[4];
+    public int direction = 1; // 1, 2, 3, 4
     public boolean active = true;
-    int deactivationCounter = 0;
-    public boolean deactivate;
+    public boolean deactivate = false;
 
+    protected int autoDropCounter = 0;
+    protected int deactivationCounter = 0;
+    protected int lockResetCount = 0;
+    protected static final int LOCK_DELAY_FRAMES = 30; // 0.5s at 60 FPS
+    protected static final int MAX_LOCK_RESETS = 15;
+
+    // Wall kick offsets tried in order (in grid cells: dx, dy)
+    private static final int[][] WALL_KICKS = {
+            {0, 0},
+            {-1, 0},
+            {1, 0},
+            {0, -1},
+            {-2, 0},
+            {2, 0},
+            {-1, -1},
+            {1, -1},
+            {0, -2}
+    };
 
     public void create(Color color) {
-        block[0] = new Block(color);
-        block[1] = new Block(color);
-        block[2] = new Block(color);
-        block[3] = new Block(color);
-        b[0] = new Block(color);
-        b[1] = new Block(color);
-        b[2] = new Block(color);
-        b[3] = new Block(color);
+        for (int i = 0; i < 4; i++) {
+            block[i] = new Block(color);
+            b[i] = new Block(color);
+        }
+    }
+
+    public Color getColor() {
+        return block[0].color;
     }
 
     public void setXY(int x, int y) {
     }
 
-    public void updateXY(int direction) {
-        checkRotationCollision();
-
-        if (rightCollision == false && leftCollision == false && downCollision == false) {
-
-            this.direction = direction;
-            block[0].x = b[0].x;
-            block[0].y = b[0].y;
-            block[1].x = b[1].x;
-            block[1].y = b[1].y;
-            block[2].x = b[2].x;
-            block[2].y = b[2].y;
-            block[3].x = b[3].x;
-            block[3].y = b[3].y;
-        }
+    public void resetState() {
+        direction = 1;
+        active = true;
+        deactivate = false;
+        autoDropCounter = 0;
+        deactivationCounter = 0;
+        lockResetCount = 0;
     }
 
     public void getDirection1() {
@@ -70,188 +77,177 @@ public class Mino {
     public void getDirection4() {
     }
 
-    public void checkMotionCollision() {
-
-        leftCollision = false;
-        rightCollision = false;
-        downCollision = false;
-
-        checkBlockCollision();
-
-
-        // Check collision on Left wall
-        for (int i = 0; i < block.length; i++) {
-            if (block[i].x == PlayManager.left_x) {
-                leftCollision = true;
-            }
-        }
-        // Check collision on Left wall
-        for (int i = 0; i < block.length; i++) {
-            if (block[i].x + Block.SIZE == PlayManager.right_x) {
-                rightCollision = true;
-            }
-        }
-        for (int i = 0; i < block.length; i++) {
-            if (block[i].y + Block.SIZE == PlayManager.bottom_y) {
-                downCollision = true;
-            }
-        }
-
-    }
-
-    public void checkRotationCollision() {
-        leftCollision = false;
-        rightCollision = false;
-        downCollision = false;
-
-        checkBlockCollision();
-
-        // Check collision on Left wall
-        for (int i = 0; i < block.length; i++) {
-            if (b[i].x < PlayManager.left_x) {
-                leftCollision = true;
-            }
-        }
-        // Check collision on Right wall
-        for (int i = 0; i < block.length; i++) {
-            if (b[i].x + Block.SIZE > PlayManager.right_x) {
-                rightCollision = true;
-            }
-        }
-        // Check collision on Bottom wall
-
-        for (int i = 0; i < block.length; i++) {
-            if (b[i].y + Block.SIZE > PlayManager.bottom_y) {
-                downCollision = true;
+    protected void updateXY(int targetDirection) {
+        List<Block> staticBlocks = PlayManager.staticBlocks;
+        for (int[] kick : WALL_KICKS) {
+            int dx = kick[0] * Block.SIZE;
+            int dy = kick[1] * Block.SIZE;
+            if (!collides(b, dx, dy, staticBlocks)) {
+                this.direction = targetDirection;
+                for (int i = 0; i < 4; i++) {
+                    block[i].x = b[i].x + dx;
+                    block[i].y = b[i].y + dy;
+                }
+                resetLockDelayIfSupported();
+                return;
             }
         }
     }
 
-    private void checkBlockCollision() {
-        for (int i = 0; i < PlayManager.staticBlocks.size(); i++) {
-            int targetX = PlayManager.staticBlocks.get(i).x;
-            int targetY = PlayManager.staticBlocks.get(i).y;
+    public boolean rotateCW() {
+        int oldDir = direction;
+        int ox = block[0].x;
+        int oy = block[0].y;
+        switch (direction) {
+            case 1: getDirection2(); break;
+            case 2: getDirection3(); break;
+            case 3: getDirection4(); break;
+            case 4: getDirection1(); break;
+        }
+        return direction != oldDir || block[0].x != ox || block[0].y != oy;
+    }
 
-            //check down collision with other blocks
-            for (int j = 0; j < block.length; j++) {
-                if (block[j].y + Block.SIZE == targetY && block[j].x == targetX) {
-                    downCollision = true;
-                }
-            }
-            // check left collision with other blocks
+    public boolean rotateCCW() {
+        int oldDir = direction;
+        int ox = block[0].x;
+        int oy = block[0].y;
+        switch (direction) {
+            case 1: getDirection4(); break;
+            case 2: getDirection1(); break;
+            case 3: getDirection2(); break;
+            case 4: getDirection3(); break;
+        }
+        return direction != oldDir || block[0].x != ox || block[0].y != oy;
+    }
 
-            for (int j = 0; j < block.length; j++) {
-                if (block[j].x - Block.SIZE == targetX && block[j].y == targetY) {
-                    leftCollision = true;
-                }
-            }
+    public boolean canMove(int dx, int dy) {
+        return !collides(block, dx, dy, PlayManager.staticBlocks);
+    }
 
-            // check right collision with other blocks
-            for (int j = 0; j < block.length; j++) {
-                if (block[j].x + Block.SIZE == targetX && block[j].y == targetY) {
-                    rightCollision = true;
-                }
-            }
+    public boolean move(int dx, int dy) {
+        if (!canMove(dx, dy)) {
+            return false;
+        }
+        for (int i = 0; i < 4; i++) {
+            block[i].x += dx;
+            block[i].y += dy;
+        }
+        if (dy > 0) {
+            autoDropCounter = 0;
+        }
+        if (dx != 0) {
+            resetLockDelayIfSupported();
+        }
+        return true;
+    }
+
+    public int getGhostOffsetY() {
+        int offset = 0;
+        while (!collides(block, 0, offset + Block.SIZE, PlayManager.staticBlocks)) {
+            offset += Block.SIZE;
+        }
+        return offset;
+    }
+
+    public int hardDrop() {
+        int offset = getGhostOffsetY();
+        int rows = offset / Block.SIZE;
+        for (int i = 0; i < 4; i++) {
+            block[i].y += offset;
+        }
+        active = false;
+        deactivate = false;
+        deactivationCounter = 0;
+        return rows;
+    }
+
+    private void resetLockDelayIfSupported() {
+        if (deactivate && lockResetCount < MAX_LOCK_RESETS) {
+            deactivationCounter = 0;
+            lockResetCount++;
         }
     }
 
-    public void update() {
+    public static boolean collides(Block[] blocks, int dx, int dy, List<Block> staticBlocks) {
+        for (Block blk : blocks) {
+            int nx = blk.x + dx;
+            int ny = blk.y + dy;
 
-        if (deactivate == true) {
-            deactivating();
-        }
-        // move the mino
-        if (KeyHandler.upPressed) {
-            switch ((direction)) {
-                case 1:
-                    getDirection2();
-                    break;
-                case 2:
-                    getDirection3();
-                    break;
-                case 3:
-                    getDirection4();
-                    break;
-                case 4:
-                    getDirection1();
-                    break;
-            }
-            KeyHandler.upPressed = false;
-        }
-        checkMotionCollision();
-        if (KeyHandler.downPressed) {
-            if (downCollision == false) {
-                block[0].y += Block.SIZE;
-                block[1].y += Block.SIZE;
-                block[2].y += Block.SIZE;
-                block[3].y += Block.SIZE;
+            // Left, right, and bottom boundaries (allow spawning/rotating slightly above top_y)
+            if (nx < PlayManager.left_x || nx + Block.SIZE > PlayManager.right_x || ny + Block.SIZE > PlayManager.bottom_y) {
+                return true;
             }
 
-            // when moved down, reset the autoDropCounter
-
-            KeyHandler.downPressed = false;
-        }
-        if (KeyHandler.leftPressed) {
-            if (leftCollision == false) {
-                block[0].x -= Block.SIZE;
-                block[1].x -= Block.SIZE;
-                block[2].x -= Block.SIZE;
-                block[3].x -= Block.SIZE;
+            // Static blocks
+            for (Block s : staticBlocks) {
+                if (nx == s.x && ny == s.y) {
+                    return true;
+                }
             }
-            KeyHandler.leftPressed = false;
-
         }
-        if (KeyHandler.rightPressed) {
-            if (rightCollision == false) {
-                block[0].x += Block.SIZE;
-                block[1].x += Block.SIZE;
-                block[2].x += Block.SIZE;
-                block[3].x += Block.SIZE;
-            }
-            KeyHandler.rightPressed = false;
+        return false;
+    }
 
-        }
+    public void updateGravityAndLock(int dropInterval) {
+        boolean onGround = !canMove(0, Block.SIZE);
 
-        if (downCollision) {
+        if (onGround) {
             deactivate = true;
-
+            deactivationCounter++;
+            if (deactivationCounter >= LOCK_DELAY_FRAMES) {
+                deactivationCounter = 0;
+                if (!canMove(0, Block.SIZE)) {
+                    active = false;
+                } else {
+                    deactivate = false;
+                }
+            }
         } else {
-            autoDropCounter++; // counter increases in every frame
-            if (autoDropCounter == PlayManager.dropInterval) {
-                // the mino goes down
-                block[0].y += Block.SIZE;
-                block[1].y += Block.SIZE;
-                block[2].y += Block.SIZE;
-                block[3].y += Block.SIZE;
+            deactivate = false;
+            deactivationCounter = 0;
+            autoDropCounter++;
+            if (autoDropCounter >= dropInterval) {
+                move(0, Block.SIZE);
                 autoDropCounter = 0;
             }
         }
     }
 
-    private void deactivating() {
-
-        deactivationCounter++;
-
-        // Wait for 45 frames
-
-        if (deactivationCounter == 45) {
-            deactivationCounter = 0;
-            checkMotionCollision();
-
-            if (downCollision) {
-                active = false;
+    public void drawGhost(Graphics2D g1) {
+        int ghostY = getGhostOffsetY();
+        if (ghostY <= 0) return;
+        for (Block blk : block) {
+            int gy = blk.y + ghostY;
+            if (gy >= PlayManager.top_y) {
+                Block.drawAt(g1, blk.x, gy, blk.color, true);
             }
-
         }
-
     }
 
     public void draw(Graphics2D g1) {
-        int margin = 2;
-        g1.setColor(block[0].color);
-        g1.fillRect(block[0].x + margin, block[0].y + margin, Block.SIZE - margin * 2, Block.SIZE - margin * 2);
-        g1.fillRect(block[1].x + margin, block[1].y + margin, Block.SIZE - margin * 2, Block.SIZE - margin * 2);
-        g1.fillRect(block[2].x + margin, block[2].y + margin, Block.SIZE - margin * 2, Block.SIZE - margin * 2);
-        g1.fillRect(block[3].x + margin, block[3].y + margin, Block.SIZE - margin * 2, Block.SIZE - margin * 2);
+        for (Block blk : block) {
+            if (blk.y >= PlayManager.top_y) {
+                blk.draw(g1);
+            }
+        }
+    }
+
+    /** Draw centered inside an arbitrary preview box. */
+    public void drawPreview(Graphics2D g1, int boxX, int boxY, int boxW, int boxH) {
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        for (Block blk : block) {
+            minX = Math.min(minX, blk.x);
+            maxX = Math.max(maxX, blk.x + Block.SIZE);
+            minY = Math.min(minY, blk.y);
+            maxY = Math.max(maxY, blk.y + Block.SIZE);
+        }
+        int shapeW = maxX - minX;
+        int shapeH = maxY - minY;
+        int offsetX = boxX + (boxW - shapeW) / 2 - minX;
+        int offsetY = boxY + (boxH - shapeH) / 2 - minY;
+        for (Block blk : block) {
+            Block.drawAt(g1, blk.x + offsetX, blk.y + offsetY, blk.color, false);
+        }
     }
 }
