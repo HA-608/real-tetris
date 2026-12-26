@@ -34,6 +34,8 @@ public class ScoreManager {
         } catch (IOException e) {
             e.printStackTrace();
         }
+
+        LeaderboardSync.syncFromScoresFile();
     }
 
     public static void updateHighScore(String username, int newScore) {
@@ -76,6 +78,21 @@ public class ScoreManager {
                 e.printStackTrace();
             }
         }
+
+        LeaderboardSync.syncFromScoresFile();
+    }
+
+    /**
+     * Records every completed game (including non-high scores) so the Unity 3D
+     * statistics view displays real match history, games played, and averages.
+     */
+    public static void recordGameResult(User user, int finalScore, int linesCleared, int level) {
+        if (user == null) return;
+        if (finalScore > user.getHighScore()) {
+            user.setHighScore(finalScore);
+            updateHighScore(user.getUsername(), finalScore);
+        }
+        LeaderboardSync.recordMatch(user, finalScore, linesCleared, level);
     }
 
     private static int parseScoreSafe(String raw) {

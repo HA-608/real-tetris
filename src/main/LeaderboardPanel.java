@@ -71,16 +71,25 @@ public class LeaderboardPanel extends JPanel {
 
         JButton backButton = new JButton(currentUser == null ? "BACK TO LOGIN" : "PLAY AGAIN");
         backButton.setFont(new Font("SansSerif", Font.BOLD, 20));
-        backButton.setBounds(currentUser == null ? 530 : 400, 600, 220, 50);
+        backButton.setBounds(currentUser == null ? 390 : 280, 600, 220, 50);
         backButton.setBackground(new Color(52, 211, 88));
         backButton.setForeground(new Color(10, 15, 25)); // readable dark text on green
         backButton.setFocusPainted(false);
         add(backButton);
 
+        JButton unity3DButton = new JButton("3D LEADERBOARD");
+        unity3DButton.setFont(new Font("SansSerif", Font.BOLD, 19));
+        unity3DButton.setBounds(currentUser == null ? 650 : 530, 600, 240, 50);
+        unity3DButton.setBackground(new Color(0, 200, 235));
+        unity3DButton.setForeground(new Color(8, 14, 24));
+        unity3DButton.setFocusPainted(false);
+        unity3DButton.addActionListener(e -> UnityLauncher.launch(this));
+        add(unity3DButton);
+
         if (currentUser != null) {
             JButton mainMenuButton = new JButton("MAIN MENU");
             mainMenuButton.setFont(new Font("SansSerif", Font.BOLD, 20));
-            mainMenuButton.setBounds(660, 600, 220, 50);
+            mainMenuButton.setBounds(800, 600, 220, 50);
             mainMenuButton.setBackground(new Color(255, 75, 85));
             mainMenuButton.setForeground(Color.WHITE);
             mainMenuButton.setFocusPainted(false);

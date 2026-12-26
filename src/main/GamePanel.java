@@ -107,9 +107,13 @@ public class GamePanel extends JPanel implements Runnable {
         if (playManager.isGameOver() && !scoreUpdated) {
             scoreUpdated = true;
             int finalScore = playManager.getScore();
-            if (currentUser != null && finalScore > currentUser.getHighScore()) {
-                currentUser.setHighScore(finalScore);
-                ScoreManager.updateHighScore(currentUser.getUsername(), finalScore);
+            if (currentUser != null) {
+                ScoreManager.recordGameResult(
+                        currentUser,
+                        finalScore,
+                        playManager.getLinesCleared(),
+                        playManager.getLevel()
+                );
             }
 
             gameOverTimer = new Timer(1600, e -> showGameOverScreen());

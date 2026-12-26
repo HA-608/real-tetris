@@ -49,3 +49,25 @@ Or run the bundled jar:
 ```bash
 java -jar Tetris.jar
 ```
+
+To refresh the shared JSON leaderboard file from `scores.txt`:
+```bash
+java -cp out main.LeaderboardSync
+```
+
+## Unity 3D Leaderboard & Player Statistics (`TetrisLeaderboard3D/`)
+A companion **Unity 2022.3 LTS (C#)** application connects directly to the Java scoring system via `leaderboard_data.json` (while keeping `scores.txt` fully intact):
+
+- **Interactive 3D Podium**: Dynamic gold/cyan/purple pillars for ranks 1–3 with smooth height growth, animated score counters, bobbing trophy badges, hover/selection glow (`MaterialPropertyBlock`), spotlights, and celebratory particle bursts.
+- **3D Score Progression Arena**: Instantiates animated `ScoreBar.prefab` bars for a selected player's real recorded match history (honestly displaying legacy-only status when no match history exists yet).
+- **Scrollable Leaderboard & Player Stats UI**: TextMeshPro interface with search, multi-mode sorting, smooth `CanvasGroup` transitions, animated percentile bar, custom vector `ScoreLineChartUI`, and recent match log.
+- **Camera Controls**: Smooth damped transitions between Podium Overview, Podium Focus, and Player Stats views, plus right-drag orbit and scroll zoom (`Tab` toggles views, `Esc` returns to Overview, `R` refreshes).
+- **Java Integration**: `ScoreManager.recordGameResult()` appends every completed match to `leaderboard_data.json` (not only high scores), and the **3D LEADERBOARD** button in `LeaderboardPanel` launches `TetrisLeaderboard3D.exe` with `--data <path>`.
+
+### Quick Setup on Windows
+1. Install **Unity Hub** and **Unity 2022.3 LTS** (with Windows Build Support).
+2. Add `TetrisLeaderboard3D/` in Unity Hub and open it (import TMP Essentials if prompted).
+3. Run **`Tools → Tetris 3D → Build Scene & Assets`**, then press **Play**.
+4. Build the standalone executable with **`Tools → Tetris 3D → Build Windows Executable`** (outputs `TetrisLeaderboard3D/Builds/Windows/TetrisLeaderboard3D.exe`).
+
+See **[UNITY_GUIDE.md](UNITY_GUIDE.md)** for full architecture documentation, every script's purpose, extension guides, and technical interview Q&A.
