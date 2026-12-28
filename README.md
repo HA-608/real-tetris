@@ -6,6 +6,7 @@ A complete, polished **Tetris** game available both as a **playable web app** (H
 
 Once GitHub Pages is enabled on this repository, play right in your browser at:
 **https://ha-608.github.io/real-tetris/**
+- Interactive **3D Leaderboard & Player Statistics**: **https://ha-608.github.io/real-tetris/leaderboard3d.html** (also linked directly via the **3D Stats** button inside the game!)
 
 *(To run locally without GitHub Pages, just open `index.html` in any web browser.)*
 

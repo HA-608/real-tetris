@@ -19,6 +19,9 @@
         <h1>TETRIS</h1>
       </div>
       <div class="topbar-actions">
+        <a href="leaderboard3d.html" class="icon-btn active" style="text-decoration:none" title="Interactive 3D Leaderboard &amp; Player Stats">
+          <span>🧊</span><span class="btn-label">3D Stats</span>
+        </a>
         <button id="btnLeaderboardTop" class="icon-btn" title="Leaderboard (L)" aria-label="Leaderboard">
           <span>🏆</span><span class="btn-label">Leaderboard</span>
         </button>
@@ -102,6 +105,7 @@
                 <button type="submit" class="btn btn-primary btn-lg">PLAY</button>
               </form>
               <button id="btnLeaderboardStart" class="btn btn-ghost">VIEW LEADERBOARD</button>
+              <a href="leaderboard3d.html" class="btn btn-secondary" style="display:block;text-decoration:none;text-align:center">3D STATS &amp; PODIUM</a>
             </div>
           </div>
 
@@ -143,7 +147,8 @@
               </div>
               <div class="overlay-buttons">
                 <button id="btnPlayAgain" class="btn btn-primary btn-lg">PLAY AGAIN</button>
-                <button id="btnLeaderboardOver" class="btn btn-secondary">LEADERBOARD</button>
+                <a href="leaderboard3d.html" class="btn btn-secondary" style="display:block;text-decoration:none;text-align:center">3D STATS &amp; PODIUM</a>
+                <button id="btnLeaderboardOver" class="btn btn-ghost">LEADERBOARD</button>
                 <button id="btnMenuOver" class="btn btn-ghost">MAIN MENU</button>
               </div>
             </div>
@@ -214,7 +219,10 @@
       </div>
       <div class="modal-foot">
         <button id="btnClearLeaderboard" class="btn btn-danger-ghost">Clear Scores</button>
-        <button id="btnDoneLeaderboard" class="btn btn-primary">Done</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <a href="leaderboard3d.html" class="btn btn-secondary" style="width:auto;padding:9px 14px;font-size:0.78rem;text-decoration:none">3D View</a>
+          <button id="btnDoneLeaderboard" class="btn btn-primary">Done</button>
+        </div>
       </div>
     </div>
   </div>

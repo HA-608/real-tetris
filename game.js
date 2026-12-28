@@ -96,6 +96,7 @@
   const CLEAR_FLASH_MS = 170;
 
   const STORAGE_KEY_SCORES = 'real_tetris_leaderboard_v1';
+  const STORAGE_KEY_HISTORY = 'real_tetris_history_v1';
   const STORAGE_KEY_PLAYER = 'real_tetris_player_v1';
   const STORAGE_KEY_SFX = 'real_tetris_sfx_v1';
 
@@ -256,8 +257,36 @@
     } catch {}
   }
 
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list));
+    } catch {}
+  }
+
   function recordScore(name, score, lines, level) {
     const clean = (name || 'Guest').trim().slice(0, 20) || 'Guest';
+
+    // Always record every completed match for real player statistics & progression charts
+    const history = loadHistory();
+    history.push({
+      name: clean,
+      score: Math.max(0, Math.round(score)),
+      lines: Math.max(0, Math.round(lines)),
+      level: Math.max(1, Math.round(level)),
+      playedAtUtc: new Date().toISOString()
+    });
+    saveHistory(history.slice(-500));
+
     const list = loadScores();
     const prevBest = getPlayerBest(clean);
     const existing = list.find(e => e.name.toLowerCase() === clean.toLowerCase());

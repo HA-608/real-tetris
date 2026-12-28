@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tetris 3D Leaderboard &amp; Player Statistics</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23080b14'/><rect x='5' y='16' width='6' height='11' rx='1' fill='%2300e5ff'/><rect x='13' y='8' width='6' height='19' rx='1' fill='%23ffd600'/><rect x='21' y='19' width='6' height='8' rx='1' fill='%23c048ff'/></svg>" />
+  <link rel="stylesheet" href="leaderboard3d.css" />
+</head>
+<body>
+  <canvas id="sceneCanvas" aria-label="Interactive 3D Leaderboard Arena"></canvas>
+
+  <div class="hud">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <a href="index.html" class="back-btn" title="Back to Tetris Game">← Play Tetris</a>
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <div>
+            <h1>TETRIS 3D LEADERBOARD</h1>
+            <p id="statusText" class="status-text">Loading score data…</p>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnViewOverview" class="pill-btn active">Podium</button>
+        <button id="btnViewStats" class="pill-btn">Player Stats</button>
+        <button id="btnRefresh" class="pill-btn green" title="Refresh (R)">↻ Refresh</button>
+        <button id="btnExport" class="pill-btn subtle" title="Download leaderboard_data.json for Unity">Export JSON</button>
+      </div>
+    </header>
+
+    <!-- Right-side Scrollable Rankings Panel (Overview mode) -->
+    <aside id="listPanel" class="side-panel right-panel">
+      <div class="panel-head">
+        <h2>RANKINGS</h2>
+        <span id="playerCountBadge" class="count-badge">0</span>
+      </div>
+      <div class="filter-row">
+        <input id="searchInput" type="search" placeholder="Search player…" autocomplete="off" />
+        <select id="sortSelect" aria-label="Sort players">
+          <option value="highScore">High Score</option>
+          <option value="gamesPlayed">Games Played</option>
+          <option value="averageScore">Avg Score</option>
+          <option value="username">Username</option>
+        </select>
+      </div>
+      <div id="rankingsList" class="rankings-list" role="list"></div>
+    </aside>
+
+    <!-- Left-side Detailed Player Statistics Panel (Stats mode) -->
+    <aside id="statsPanel" class="side-panel left-panel panel-hidden">
+      <div class="stats-head">
+        <div>
+          <h2 id="statsUsername">Select a Player</h2>
+          <p id="statsFullName" class="muted">—</p>
+        </div>
+        <span id="statsRankBadge" class="rank-badge">#—</span>
+      </div>
+
+      <div class="best-block">
+        <div class="best-top">
+          <span class="label">PERSONAL BEST</span>
+          <span id="statsPercentileLabel" class="pct-label">—</span>
+        </div>
+        <div id="statsBestValue" class="best-value">0</div>
+        <div class="pct-track">
+          <div id="statsPercentileBar" class="pct-fill"></div>
+        </div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini-card"><span>GAMES</span><strong id="statsGames">—</strong></div>
+        <div class="mini-card"><span>AVG SCORE</span><strong id="statsAvg">—</strong></div>
+        <div class="mini-card"><span>LINES</span><strong id="statsLines">—</strong></div>
+        <div class="mini-card"><span>BEST LVL</span><strong id="statsLevel">—</strong></div>
+      </div>
+
+      <div id="statsTrend" class="trend-line">—</div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <span class="label">SCORE PROGRESSION</span>
+        </div>
+        <canvas id="lineChartCanvas" width="420" height="160"></canvas>
+        <div id="chartEmptyNotice" class="chart-empty hidden"></div>
+      </div>
+
+      <div class="history-card">
+        <span class="label">RECENT MATCHES</span>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </aside>
+
+    <!-- Bottom Hover Banner -->
+    <footer id="hoverBanner" class="hover-banner">
+      Click a podium pillar or row to inspect stats &nbsp;•&nbsp; Drag to orbit &nbsp;•&nbsp; Scroll to zoom &nbsp;•&nbsp; <kbd>Tab</kbd> switch view &nbsp;•&nbsp; <kbd>Esc</kbd> podium
+    </footer>
+  </div>
+
+  <script src="leaderboard3d.js"></script>
+</body>
+</html>
